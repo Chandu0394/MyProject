@@ -1,34 +1,59 @@
-# MyProject
+# MyProject: E-Commerce Transactions ETL to MySQL
 
-MyProject
- Description
-This project is designed to [provide a brief description of your project's goals and functionalities]. It leverages data from various sources to [describe the main functionality, e.g., analyze sales, process customer information, etc.].
+An ETL project that loads raw e-commerce customer and transaction JSON into a normalized MySQL database, then queries and visualizes it in Jupyter notebooks.
 
- Datasets
-The project uses the following datasets:
-- Customer Dataset: Contains information about customers, including `customer_id`, `customer_name`, `country`, and `city`.
-- Order Dataset: Includes details about orders with columns such as `order_id`, `customer_id`, `product_id`, `product_name`, `product_category`, `payment_type`, `qty`, `price`, `datetime`, `ecommerce_website_name`, `payment_txn_id`, `payment_txn_success`, and `failure_reason`.
-- Product Dataset: Contains information about products, including `product_id`, `product_name`, `product_category`, and `ecommerce_website_name`.
-- Payment Dataset: Tracks payment details with columns `payment_txn_id`, `order_id`, `payment_type`, `payment_txn_success`, and `failure_reason`.
+## Pipeline
 
- Architecture
-The architecture of the project is outlined in the `architecture/architecture-diagram.png` file. It illustrates the high-level structure and the interaction between different components of the system.
+```text
+datasets/customers.json ─┐
+                         ├─► pandas (extract + split into entities) ─► MySQL `projectp0` ─► SQL queries ─► charts
+datasets/transaction_logs.json ┘
+```
 
- Data Models
-The data models for the project are detailed in the `data-models/erd-diagram.png` file. The `schema.sql` file provides the SQL schema for creating the tables used in the project.
+1. **Create the database (`src/database_creation.ipynb`).** Drops and recreates the `projectp0` schema and creates 4 tables.
+2. **Insert data (`src/data_insertion.ipynb`).** Reads both JSON files with pandas and splits the transaction log into products (deduplicated on `product_id`), orders and payments. Rows are inserted with parameterized `INSERT` statements.
+3. **Retrieve data (`src/data_retrieval.ipynb`).** Queries the tables back into DataFrames.
+4. **Process and visualize (`src/data_processing_and_visualization.ipynb`).** Covers cleaning, aggregation and charts.
 
- ETL Process
-The ETL (Extract, Transform, Load) process is documented in the `etl/etl-documentation.md` file. This documentation describes how data is extracted from sources, transformed according to business rules, and loaded into the target database.
+## Data model
 
- Source Files
-The `src` folder contains the following scripts:
+Defined in `data-models/schema.sql`. The ER diagram is in `data-models/erd_diagram.png`.
 
-- `database_creation.py`: Contains scripts for setting up the database schema and creating necessary tables.
-- `data_retrieval.py`: Responsible for fetching data from the database and external sources.
-- `data_processing_and_visualization.py`: Includes code for processing data and generating visualizations to support analysis.
-- `data_insertion.py`: Handles the insertion of data into the database from various sources.
+| Table | Key columns |
+| :--- | :--- |
+| `Customer` | `customer_id` (PK), `customer_name`, `country`, `city` |
+| `Product` | `product_id` (PK), `product_name`, `product_category`, `price`, `ecommerce_website_name` |
+| `Orders` | `order_id` (PK), `customer_id` (FK), `product_id` (FK), `qty`, `datetime` |
+| `Payment` | `payment_txn_id` (PK), `order_id` (FK), `payment_type`, `payment_txn_success`, `failure_reason` |
 
-# Example Usage
-1. Database Creation:
-   ```bash
-   python src/database_creation.py
+![ER diagram](data-models/erd_diagram.png)
+
+## Architecture
+
+![Architecture diagram](architecture/architecture_diagram.png)
+
+## Project structure
+
+| Path | Purpose |
+| :--- | :--- |
+| `datasets/` | Source JSON: customers and transaction logs |
+| `data-models/` | SQL schema and ER diagram |
+| `architecture/` | Architecture diagram and description |
+| `etl/` | ETL process notes |
+| `src/` | Notebooks for each ETL stage |
+| `MyProject.ipynb` | Full end-to-end notebook |
+
+## Run
+
+Prerequisites: Python 3.10+, a local MySQL server and Jupyter.
+
+```bash
+pip install pandas mysql-connector-python matplotlib seaborn jupyter
+jupyter notebook
+```
+
+Update the MySQL `host`, `user` and `password` in the notebooks to match your local server. Then run them in order: `database_creation` → `data_insertion` → `data_retrieval` → `data_processing_and_visualization`. `data_insertion` expects `customers.json` and `transaction_logs.json` in the working directory, so copy them from `datasets/` or change the paths.
+
+## Tech stack
+
+Python, pandas, MySQL, mysql-connector-python, Jupyter, Matplotlib
